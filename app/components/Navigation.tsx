@@ -3,10 +3,57 @@
 import { useState, useEffect } from 'react';
 import AccountBindingModal from "./AccountBindingModal";
 
+// 导航菜单数据类型
+interface NavigationItem {
+  id: number;
+  name: string;
+  url: string;
+  order: number;
+  isActive: boolean;
+}
+
 export default function Navigation() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(true);
   const [themeTransitioning, setThemeTransitioning] = useState(false);
+  const [navigationItems, setNavigationItems] = useState<NavigationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // 获取导航菜单数据
+  useEffect(() => {
+    const fetchNavigationData = async () => {
+      try {
+        const response = await fetch('/api/navigation');
+        const result = await response.json();
+        
+        if (result.success) {
+          setNavigationItems(result.data);
+        } else {
+          console.error('获取导航数据失败:', result.error);
+          // 如果API失败，使用默认导航数据作为后备
+          setNavigationItems([
+            { id: 1, name: "首页", url: "/", order: 1, isActive: true },
+            { id: 2, name: "新手指南", url: "/guide", order: 2, isActive: true },
+            { id: 3, name: "服务器特色", url: "/features", order: 3, isActive: true },
+            { id: 4, name: "法务与隐私", url: "/legal", order: 4, isActive: true }
+          ]);
+        }
+      } catch (error) {
+        console.error('获取导航数据时发生错误:', error);
+        // 使用默认导航数据作为后备
+        setNavigationItems([
+          { id: 1, name: "首页", url: "/", order: 1, isActive: true },
+          { id: 2, name: "新手指南", url: "/guide", order: 2, isActive: true },
+          { id: 3, name: "服务器特色", url: "/features", order: 3, isActive: true },
+          { id: 4, name: "法务与隐私", url: "/legal", order: 4, isActive: true }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchNavigationData();
+  }, []);
 
   // 初始化主题状态
   useEffect(() => {
@@ -72,10 +119,25 @@ export default function Navigation() {
               </div>
               <div className="hidden md:block ml-10">
                 <div className="flex items-baseline space-x-4">
-                  <a href="/" className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium">首页</a>
-                  <a href="/guide" className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium">新手指南</a>
-                  <a href="/features" className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium">服务器特色</a>
-                  <a href="/legal" className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium">法务与隐私</a>
+                  {loading ? (
+                    // 加载状态显示骨架屏
+                    Array.from({ length: 4 }).map((_, index) => (
+                      <div key={index} className="animate-pulse">
+                        <div className="h-6 w-20 bg-gray-200 dark:bg-gray-700 rounded-md"></div>
+                      </div>
+                    ))
+                  ) : (
+                    // 渲染动态导航菜单
+                    navigationItems.map((item) => (
+                      <a 
+                        key={item.id}
+                        href={item.url}
+                        className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200"
+                      >
+                        {item.name}
+                      </a>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
