@@ -25,12 +25,19 @@ export default function Navigation() {
       try {
         const response = await fetch('/api/navigation');
         const result = await response.json();
-        
-        if (result.success) {
-          setNavigationItems(result.data);
+
+        if (result.success && result.data) {
+          // 适配字段名：id(string) navOrder(order)
+          const items = result.data.map((item: { id: string; name: string; url: string; navOrder?: number; order?: number; isActive: boolean }) => ({
+            id: parseInt(item.id, 10),
+            name: item.name,
+            url: item.url,
+            order: item.navOrder ?? item.order ?? 1,
+            isActive: item.isActive,
+          }));
+          setNavigationItems(items);
         } else {
           console.error('获取导航数据失败:', result.error);
-          // 如果API失败，使用默认导航数据作为后备
           setNavigationItems([
             { id: 1, name: "首页", url: "/", order: 1, isActive: true },
             { id: 2, name: "新手指南", url: "/guide", order: 2, isActive: true },
@@ -40,7 +47,6 @@ export default function Navigation() {
         }
       } catch (error) {
         console.error('获取导航数据时发生错误:', error);
-        // 使用默认导航数据作为后备
         setNavigationItems([
           { id: 1, name: "首页", url: "/", order: 1, isActive: true },
           { id: 2, name: "新手指南", url: "/guide", order: 2, isActive: true },
